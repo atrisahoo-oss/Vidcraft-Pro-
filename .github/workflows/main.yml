@@ -14,20 +14,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Extract project archive
+        shell: bash
+        run: |
+          unzip -q vidcraft-pro-v239.zip -d source
+
+          PACKAGE_DIR="$(find source -name package.json -printf '%h\n' -quit)"
+          if [ -z "$PACKAGE_DIR" ]; then
+            echo "package.json was not found inside vidcraft-pro-v239.zip" >&2
+            exit 1
+          fi
+
+          cp -a "$PACKAGE_DIR"/. .
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Build web assets
         run: npm run build:mobile
